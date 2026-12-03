@@ -15,15 +15,14 @@ import {
 } from '../api/types';
 import { formatCN, todayStr } from '../lib/date';
 import { formatDuration } from '../lib/format';
+import { selectCls } from '../lib/ui';
+import GlassSelect from '../components/GlassSelect';
 import TaskFormDialog from '../components/TaskFormDialog';
 import Lightbox from '../components/Lightbox';
 import EmptyState from '../components/EmptyState';
 import Card from '../components/Card';
 import PageHeader from '../components/PageHeader';
 import { IconClock, IconPencil, IconTrash } from '../components/icons';
-
-const selectCls =
-  'rounded-lg bg-black/[0.035] px-3 py-1.5 text-sm text-zinc-700 outline-none transition-colors hover:bg-black/[0.06] dark:bg-white/[0.05] dark:text-zinc-200 dark:hover:bg-white/[0.08]';
 
 export default function TasksPage() {
   const queryClient = useQueryClient();
@@ -88,30 +87,20 @@ export default function TasksPage() {
               value={filters.q ?? ''}
               onChange={(e) => setFilters({ ...filters, q: e.target.value })}
             />
-            <select
-              className={selectCls}
+            <GlassSelect
               value={filters.status ?? ''}
-              onChange={(e) => setFilters({ ...filters, status: (e.target.value || '') as TaskStatus | '' })}
-            >
-              <option value="">全部状态</option>
-              {TASK_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
-            <select
-              className={selectCls}
+              onChange={(v) => setFilters({ ...filters, status: v as TaskStatus | '' })}
+              options={[{ value: '', label: '全部状态' }, ...TASK_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]}
+              size="filter"
+              ariaLabel="状态筛选"
+            />
+            <GlassSelect
               value={filters.category ?? ''}
-              onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-            >
-              <option value="">全部分类</option>
-              {TASK_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setFilters({ ...filters, category: v })}
+              options={[{ value: '', label: '全部分类' }, ...TASK_CATEGORIES.map((c) => ({ value: c, label: c, badgeCls: CATEGORY_META[c].chip }))]}
+              size="filter"
+              ariaLabel="分类筛选"
+            />
             {filters.tag && (
               <button
                 onClick={() => setFilters((f) => ({ ...f, tag: undefined }))}

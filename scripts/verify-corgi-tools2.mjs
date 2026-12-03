@@ -171,11 +171,13 @@ try {
   const dateEditor = page.locator('[data-testid="corgi-tool-field-0-0-due_date"]');
   const priEditor = page.locator('[data-testid="corgi-tool-field-0-0-priority"]');
   ok('日期编辑器初值 = 模型值', (await dateEditor.inputValue()) === '2026-11-10');
-  ok('优先级编辑器初值 = 模型值', (await priEditor.inputValue()) === 'high');
+  // GlassSelect 触发器：初值断言走文本（PRIORITY_LABELS['high'] = 高）
+  ok('优先级编辑器初值 = 模型值', ((await priEditor.textContent()) ?? '').includes('高'));
 
-  // 卡上微调：改日期与优先级（应覆盖模型 args）
+  // 卡上微调：改日期与优先级（应覆盖模型 args）；优先级走 GlassSelect 点触发器+点选项
   await dateEditor.fill('2026-11-06');
-  await priEditor.selectOption('urgent');
+  await priEditor.click();
+  await page.click('[data-testid="corgi-tool-field-0-0-priority-opt-urgent"]');
   await page.screenshot({ path: join(OUT, 'a-更新卡-微调后.png') });
   await page.click('[data-testid="corgi-tool-confirm"]');
 

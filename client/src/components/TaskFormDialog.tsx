@@ -2,15 +2,20 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Modal from './Modal';
 import ImageInput from './ImageInput';
+import GlassSelect from './GlassSelect';
 import { createTask, updateTask, fetchSubtasks } from '../api/tasks';
 import { fetchGoals } from '../api/goals';
 import { todayStr } from '../lib/date';
+import { inputCls } from '../lib/ui';
 import {
   TASK_CATEGORIES,
   TASK_PRIORITIES,
   TASK_STATUSES,
   STATUS_LABELS,
+  STATUS_BADGE,
   PRIORITY_LABELS,
+  PRIORITY_DOT,
+  CATEGORY_META,
   type Task,
   type TaskInput,
   type SubtaskInput,
@@ -18,9 +23,6 @@ import {
 
 /** 常用标签快选（点击即加/再点即除，自定义标签仍走输入框） */
 const PRESET_TAGS = ['重要', '今日待办', '待定', '已延期', '需确认'];
-
-const inputCls =
-  'w-full rounded-lg bg-black/[0.035] px-3 py-2 text-sm text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:ring-2 focus:ring-rose-400/30 dark:bg-white/[0.05] dark:text-zinc-100';
 
 interface Props {
   task: Task | null; // null = 新建
@@ -60,7 +62,7 @@ export default function TaskFormDialog({ task, onClose, initialTitle }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingSubs]);
 
-  const { data: goals } = useQuery({ queryKey: ['goals'], queryFn: () => fetchGoals() });
+  const { data: goals } = useQuery({ queryKey: ['goals', ''], queryFn: () => fetchGoals() });
 
   const mutation = useMutation({
     mutationFn: (input: TaskInput) => (task ? updateTask(task.id, input) : createTask(input)),
@@ -124,31 +126,23 @@ export default function TaskFormDialog({ task, onClose, initialTitle }: Props) {
         <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-500">分类</label>
-            <select
-              className={inputCls}
+            <GlassSelect
               value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value as TaskInput['category'] })}
-            >
-              {TASK_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, category: v as TaskInput['category'] })}
+              options={TASK_CATEGORIES.map((c) => ({ value: c, label: c, badgeCls: CATEGORY_META[c].chip }))}
+              testId="task-form-category"
+              ariaLabel="分类"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-500">优先级</label>
-            <select
-              className={inputCls}
+            <GlassSelect
               value={form.priority}
-              onChange={(e) => setForm({ ...form, priority: e.target.value as TaskInput['priority'] })}
-            >
-              {TASK_PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {PRIORITY_LABELS[p]}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, priority: v as TaskInput['priority'] })}
+              options={TASK_PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p], dot: PRIORITY_DOT[p] }))}
+              testId="task-form-priority"
+              ariaLabel="优先级"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-500">截止日期</label>
@@ -175,32 +169,26 @@ export default function TaskFormDialog({ task, onClose, initialTitle }: Props) {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-500">关联目标</label>
-            <select
-              className={inputCls}
-              value={form.goal_id ?? ''}
-              onChange={(e) => setForm({ ...form, goal_id: e.target.value ? Number(e.target.value) : null })}
-            >
-              <option value="">不关联</option>
-              {(goals ?? []).map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.title}
-                </option>
-              ))}
-            </select>
+            <GlassSelect
+              value={form.goal_id != null ? String(form.goal_id) : ''}
+              onChange={(v) => setForm({ ...form, goal_id: v ? Number(v) : null })}
+              options={[
+                { value: '', label: '不关联' },
+                ...(goals ?? []).map((g) => ({ value: String(g.id), label: g.title })),
+              ]}
+              testId="task-form-goal"
+              ariaLabel="关联目标"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-500">状态</label>
-            <select
-              className={inputCls}
+            <GlassSelect
               value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as TaskInput['status'] })}
-            >
-              {TASK_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, status: v as TaskInput['status'] })}
+              options={TASK_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], badgeCls: STATUS_BADGE[s] }))}
+              testId="task-form-status"
+              ariaLabel="状态"
+            />
           </div>
         </div>
 

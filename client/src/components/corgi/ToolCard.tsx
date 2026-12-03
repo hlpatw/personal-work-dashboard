@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import GlassSelect from '../GlassSelect';
 import {
   describeCall,
   executeToolCall,
@@ -233,20 +234,15 @@ export default function ToolCard({
                           className="rounded-md border border-black/[0.08] bg-black/[0.02] px-1.5 py-0.5 text-[11px] text-zinc-600 outline-none transition-colors focus:border-rose-400 dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-300"
                         />
                       ) : (
-                        <select
+                        <GlassSelect
                           key={ed.key}
-                          data-testid={`corgi-tool-field-${ci}-${ii}-${ed.key}`}
+                          testId={`corgi-tool-field-${ci}-${ii}-${ed.key}`}
                           value={fields[`${ci}:${ii}`]?.[ed.key] ?? ed.value}
+                          onChange={(v) => setField(ci, ii, ed.key, v)}
+                          options={ed.options ?? []}
+                          size="inline"
                           disabled={executing}
-                          onChange={(e) => setField(ci, ii, ed.key, e.target.value)}
-                          className="cursor-pointer rounded-md border border-black/[0.08] bg-black/[0.02] px-1.5 py-0.5 text-[11px] text-zinc-600 outline-none transition-colors focus:border-rose-400 dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-300"
-                        >
-                          {ed.options?.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       ),
                     )}
                   </div>

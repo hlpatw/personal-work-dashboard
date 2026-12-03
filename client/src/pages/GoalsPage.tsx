@@ -10,26 +10,18 @@ import {
   type GoalInput,
   type GoalStatus,
 } from '../api/types';
-import { todayStr, formatCN, toDateStr, addDaysStr } from '../lib/date';
+import { formatCN, toDateStr, addDaysStr, daysLeft } from '../lib/date';
+import { inputCls } from '../lib/ui';
 import { useCountUp } from '../lib/useCountUp';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import Card from '../components/Card';
 import ImageInput from '../components/ImageInput';
+import GlassSelect from '../components/GlassSelect';
+import GoalDetailDialog from '../components/GoalDetailDialog';
 import Lightbox from '../components/Lightbox';
 import { IconPencil, IconTrash } from '../components/icons';
-
-const inputCls =
-  'w-full rounded-lg bg-black/[0.035] px-3 py-2 text-sm text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:ring-2 focus:ring-rose-400/30 dark:bg-white/[0.05] dark:text-zinc-100';
-
-/** 剩余天数：正数=还有 N 天，0=今天，负数=已过 N 天 */
-function daysLeft(target: string | null): number | null {
-  if (!target) return null;
-  const today = new Date(todayStr());
-  const t = new Date(target);
-  return Math.round((t.getTime() - today.getTime()) / 86400000);
-}
 
 export default function GoalsPage() {
   const queryClient = useQueryClient();
@@ -37,6 +29,11 @@ export default function GoalsPage() {
   // undefined=弹窗关闭；null=新建；Goal=编辑该目标
   const [dialogGoal, setDialogGoal] = useState<Goal | null | undefined>(undefined);
   const [lightbox, setLightbox] = useState<string | null>(null);
+  // 目标详情弹窗（点卡片打开）：存 id 而非对象——写操作 invalidate ['goals'] 后
+  // find 拿最新 goal，进度/头部自动刷新；被状态筛选滤出列表则详情自动关闭
+  const [detailId, setDetailId] = useState<number | null>(null);
+  // 详情内点「编辑」→ 互斥切到 GoalFormDialog，关闭（保存/取消）后回到该目标详情
+  const [returnToDetail, setReturnToDetail] = useState<number | null>(null);
 
   const { data: goals, isLoading, isError, error } = useQuery({
     queryKey: ['goals', statusFilter],
@@ -68,16 +65,16 @@ export default function GoalsPage() {
         subtitle={goals ? `${active.length} 个进行中 · ${finished.length} 个已结束` : '…'}
         actions={
           <>
-            <select
-              className="rounded-lg bg-black/[0.035] px-3 py-1.5 text-sm text-zinc-700 outline-none transition-colors hover:bg-black/[0.06] dark:bg-white/[0.05] dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+            <GlassSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as GoalStatus | '')}
-            >
-              <option value="">全部状态</option>
-              <option value="active">进行中</option>
-              <option value="done">已完成</option>
-              <option value="archived">已归档</option>
-            </select>
+              onChange={(v) => setStatusFilter(v as GoalStatus | '')}
+              options={[
+                { value: '', label: '全部状态' },
+                ...(['active', 'done', 'archived'] as const).map((s) => ({ value: s, label: GOAL_STATUS_LABELS[s] })),
+              ]}
+              size="filter"
+              ariaLabel="状态筛选"
+            />
             <button
               onClick={() => setDialogGoal(null)}
               className="rounded-lg bg-rose-500 px-3.5 py-1.5 text-sm font-medium text-rose-fg transition-colors hover:bg-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50"
@@ -104,6 +101,7 @@ export default function GoalsPage() {
               goal={g}
               onStatus={(status) => statusMutation.mutate({ id: g.id, status })}
               onEdit={() => setDialogGoal(g)}
+              onOpenDetail={() => setDetailId(g.id)}
               onDelete={() => {
                 if (window.confirm(`确定删除目标「${g.title}」吗？关联任务会自动解除关联。`)) {
                   deleteMutation.mutate(g.id);
@@ -116,8 +114,31 @@ export default function GoalsPage() {
       )}
 
       {dialogGoal !== undefined && (
-        <GoalFormDialog goal={dialogGoal} onClose={() => setDialogGoal(undefined)} />
+        <GoalFormDialog
+          goal={dialogGoal}
+          onClose={() => {
+            setDialogGoal(undefined);
+            if (returnToDetail != null) {
+              setDetailId(returnToDetail);
+              setReturnToDetail(null);
+            }
+          }}
+        />
       )}
+      {(() => {
+        const detailGoal = detailId != null ? (goals ?? []).find((g) => g.id === detailId) : undefined;
+        return detailGoal ? (
+          <GoalDetailDialog
+            goal={detailGoal}
+            onClose={() => setDetailId(null)}
+            onEdit={() => {
+              setReturnToDetail(detailGoal.id);
+              setDetailId(null);
+              setDialogGoal(detailGoal);
+            }}
+          />
+        ) : null;
+      })()}
       {lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
     </div>
   );
@@ -127,12 +148,15 @@ function GoalCard({
   goal,
   onStatus,
   onEdit,
+  onOpenDetail,
   onDelete,
   onViewImage,
 }: {
   goal: Goal;
   onStatus: (s: GoalStatus) => void;
   onEdit: () => void;
+  /** 点整卡打开目标详情（任务清单管理）；编辑仍在 hover 操作区 */
+  onOpenDetail: () => void;
   onDelete: () => void;
   onViewImage: (src: string) => void;
 }) {
@@ -144,7 +168,7 @@ function GoalCard({
 
   return (
     <div
-      onClick={onEdit}
+      onClick={onOpenDetail}
       className="group cursor-pointer rounded-[14px] border border-black/[0.07] bg-white/[0.72] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(24,24,34,0.04),0_12px_30px_-18px_rgba(24,24,34,0.22)] backdrop-blur-[12px] backdrop-saturate-150 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-rose-400/30 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_34px_-20px_rgba(24,24,34,0.3)] dark:border-white/[0.07] dark:bg-white/[0.035] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_0_rgba(0,0,0,0.35),0_16px_40px_-22px_rgba(0,0,0,0.95)] dark:hover:border-rose-400/30 dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_18px_44px_-22px_rgba(0,0,0,1)]"
     >
       <div className="mb-1 flex items-start justify-between gap-2">
@@ -305,17 +329,12 @@ function GoalFormDialog({ goal, onClose }: { goal: Goal | null; onClose: () => v
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-500">分类</label>
-            <select
-              className={inputCls}
+            <GlassSelect
               value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value as GoalInput['category'] })}
-            >
-              {TASK_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, category: v as GoalInput['category'] })}
+              options={TASK_CATEGORIES.map((c) => ({ value: c, label: c, badgeCls: CATEGORY_META[c].chip }))}
+              ariaLabel="分类"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-500">目标日期</label>

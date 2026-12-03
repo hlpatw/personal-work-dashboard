@@ -9,16 +9,15 @@ import {
   type InspirationInput,
 } from '../api/types';
 import { relativeTime } from '../lib/date';
+import { selectCls } from '../lib/ui';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import Card from '../components/Card';
 import TaskFormDialog from '../components/TaskFormDialog';
 import ImageInput from '../components/ImageInput';
+import GlassSelect from '../components/GlassSelect';
 import Lightbox from '../components/Lightbox';
 import { IconPencil, IconTrash } from '../components/icons';
-
-const selectCls =
-  'rounded-lg bg-black/[0.035] px-3 py-1.5 text-sm text-zinc-700 outline-none transition-colors hover:bg-black/[0.06] dark:bg-white/[0.05] dark:text-zinc-200 dark:hover:bg-white/[0.08]';
 
 export default function InspirationPage() {
   const queryClient = useQueryClient();
@@ -75,18 +74,16 @@ export default function InspirationPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            <select
-              className={selectCls}
+            <GlassSelect
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="">全部类型</option>
-              {INSPIRATION_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={setCategory}
+              options={[
+                { value: '', label: '全部类型' },
+                ...INSPIRATION_CATEGORIES.map((c) => ({ value: c, label: c, badgeCls: INSPIRATION_CATEGORY_META[c] })),
+              ]}
+              size="filter"
+              ariaLabel="类型筛选"
+            />
           </>
         }
       />
@@ -104,17 +101,14 @@ export default function InspirationPage() {
             onKeyDown={onKeyDown}
             autoFocus
           />
-          <select
-            className={`${selectCls} shrink-0`}
+          <GlassSelect
             value={draftCategory}
-            onChange={(e) => setDraftCategory(e.target.value as InspirationCategory)}
-          >
-            {INSPIRATION_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setDraftCategory(v as InspirationCategory)}
+            options={INSPIRATION_CATEGORIES.map((c) => ({ value: c, label: c, badgeCls: INSPIRATION_CATEGORY_META[c] }))}
+            size="filter"
+            className="shrink-0"
+            ariaLabel="类型"
+          />
           <button
             onClick={submitDraft}
             disabled={(!draft.trim() && !draftImage) || createMutation.isPending}
@@ -214,17 +208,13 @@ function InspirationCard({
             autoFocus
           />
           <div className="flex items-center justify-between gap-2">
-            <select
-              className="rounded-lg bg-black/[0.035] px-3 py-1.5 text-sm text-zinc-700 outline-none dark:bg-white/[0.05] dark:text-zinc-200"
+            <GlassSelect
               value={draftCategory}
-              onChange={(e) => setDraftCategory(e.target.value as InspirationCategory)}
-            >
-              {INSPIRATION_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setDraftCategory(v as InspirationCategory)}
+              options={INSPIRATION_CATEGORIES.map((c) => ({ value: c, label: c, badgeCls: INSPIRATION_CATEGORY_META[c] }))}
+              size="filter"
+              ariaLabel="类型"
+            />
             <div className="flex gap-2">
               <button
                 onClick={() => setEditing(false)}

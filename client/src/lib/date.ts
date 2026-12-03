@@ -35,6 +35,12 @@ export function addDaysStr(dateStr: string, days: number): string {
   return toDateStr(days >= 0 ? addDays(parseISO(dateStr), days) : subDays(parseISO(dateStr), -days));
 }
 
+/** 目标剩余天数：正数=还有 N 天，0=今天，负数=已过 N 天；无日期 null（GoalsPage/Dashboard 两份同构收敛） */
+export function daysLeft(target: string | null): number | null {
+  if (!target) return null;
+  return Math.round((parseISO(target).getTime() - parseISO(todayStr()).getTime()) / 86400000);
+}
+
 /** 相对时间："刚刚" / "N 分钟前" / "N 小时前" / "N 天前" / "M月d日"（超过 30 天） */
 export function relativeTime(datetimeStr: string): string {
   const diffMs = Date.now() - new Date(datetimeStr.replace(' ', 'T')).getTime();

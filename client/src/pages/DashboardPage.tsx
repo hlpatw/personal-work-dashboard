@@ -7,19 +7,13 @@ import { fetchSummary } from '../api/stats';
 import { fetchGoals } from '../api/goals';
 import { fetchInspirations, createInspiration } from '../api/inspirations';
 import { PRIORITY_DOT, INSPIRATION_CATEGORY_META, type Task, type Goal } from '../api/types';
-import { formatCN, todayStr, relativeTime } from '../lib/date';
+import { formatCN, todayStr, relativeTime, daysLeft } from '../lib/date';
 import { useCountUp } from '../lib/useCountUp';
 import { useProfileStore } from '../stores/profile';
 import Card from '../components/Card';
 import EmptyState from '../components/EmptyState';
 import ProgressRing from '../components/ProgressRing';
 import PageHeader from '../components/PageHeader';
-
-/** 目标剩余天数 */
-function goalDaysLeft(target: string | null): number | null {
-  if (!target) return null;
-  return Math.round((new Date(target).getTime() - new Date(todayStr()).getTime()) / 86400000);
-}
 
 export default function DashboardPage() {
   const queryClient = useQueryClient();
@@ -31,7 +25,7 @@ export default function DashboardPage() {
     queryKey: ['schedules', 'today'],
     queryFn: fetchTodaySchedules,
   });
-  const { data: goals } = useQuery({ queryKey: ['goals'], queryFn: () => fetchGoals('active') });
+  const { data: goals } = useQuery({ queryKey: ['goals', 'active'], queryFn: () => fetchGoals('active') });
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -285,7 +279,7 @@ function StatCard({
 function GoalMini({ goal }: { goal: Goal }) {
   const rate = goal.task_total === 0 ? 0 : Math.round((goal.task_done / goal.task_total) * 100);
   const animated = useCountUp(rate);
-  const dl = goalDaysLeft(goal.target_date);
+  const dl = daysLeft(goal.target_date);
   return (
     <Link
       to={`/tasks?goal=${goal.id}`}
