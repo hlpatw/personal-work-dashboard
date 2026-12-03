@@ -199,16 +199,26 @@ function petMenu() {
   ]).popup({ window: petWin });
 }
 
-/** 截图自检：ELECTRON_SHOT_DIR=xxx npm run desktop */
+/** 截图自检：ELECTRON_SHOT_DIR=xxx npm run desktop
+ *  顺序：待机帧 → 合成点击（toggleDashboard + 歪头摇尾）→ 反应中帧 →
+ *  回落帧 → 面板帧。反应帧与待机帧应有可见差异（动画生效的证据）。 */
 async function selfCheck() {
   const fs = require('node:fs');
   try {
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 1500)); // 等雪碧图解码
     const petImg = await petWin.webContents.capturePage();
     fs.writeFileSync(path.join(SHOT_DIR, 'desktop-pet.png'), petImg.toPNG());
-    console.log('[desktop] 宠物截图完成');
-    toggleDashboard();
-    await new Promise((r) => setTimeout(r, 5000));
+    console.log('[desktop] 宠物待机帧完成');
+    // 合成点击：走真实 activatePet（toggleDashboard + 反应动画）
+    await petWin.webContents.executeJavaScript('window.__petClick && window.__petClick()');
+    await new Promise((r) => setTimeout(r, 380)); // 反应中段：歪头/摆尾包络峰值附近
+    const reactionImg = await petWin.webContents.capturePage();
+    fs.writeFileSync(path.join(SHOT_DIR, 'desktop-pet-reaction.png'), reactionImg.toPNG());
+    console.log('[desktop] 宠物反应帧完成');
+    await new Promise((r) => setTimeout(r, 1400)); // 等反应结束回落
+    const settleImg = await petWin.webContents.capturePage();
+    fs.writeFileSync(path.join(SHOT_DIR, 'desktop-pet-settled.png'), settleImg.toPNG());
+    await new Promise((r) => setTimeout(r, 2200));
     if (dashWin && !dashWin.isDestroyed()) {
       const dashImg = await dashWin.webContents.capturePage();
       fs.writeFileSync(path.join(SHOT_DIR, 'desktop-dashboard.png'), dashImg.toPNG());

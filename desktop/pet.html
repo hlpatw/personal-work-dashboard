@@ -20,7 +20,8 @@
       align-items: center;
       justify-content: center;
     }
-    /* 像素小狗：两帧动画（耳朵+舌头）；hover 为悬停激活态（发亮提示可交互） */
+    /* 桌宠（46×42 CSS px，canvas 6x 超采样保证高分屏清晰）。
+       交互沿用：hover 激活（发光提示可交互）、按住拖动、右键菜单、单击开关面板。 */
     .dog {
       width: 46px;
       height: 42px;
@@ -39,106 +40,33 @@
       transform: scale(1.06);
     }
     .dog:active { cursor: grabbing; }
-    /* 两帧同位叠放，靠可见性切换，避免布局抖动 */
-    .dog svg {
+    .pet-figure, .sprite {
       position: absolute;
       inset: 0;
-      width: 46px;
-      height: 42px;
-      display: block;
-      image-rendering: pixelated;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
     }
-    .frame-b { visibility: hidden; }
-    .excited .frame-a { visibility: hidden; }
-    .excited .frame-b { visibility: visible; }
+    /* 轻轻呼吸（待机生命感） */
+    .pet-figure {
+      transform-origin: center 95%;
+      animation: breathe 4.8s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      46% { transform: scale(1.008, 1.018); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pet-figure, .sprite { animation: none !important; }
+    }
   </style>
 </head>
 <body>
   <div class="stage">
     <button class="dog" id="dog" title="点亮开面板 · 按住拖动" aria-label="打开面板">
-      <!-- 帧 A：常态（垂耳，吐舌，圆头） -->
-      <svg class="frame-a" width="46" height="42" viewBox="0 0 23 21" shape-rendering="crispEdges" aria-hidden="true">
-        <g>
-          <!-- 左耳（垂耳；镜像对称：主块 x2-3 贴脸，内层 x1） -->
-          <rect x="2" y="2" width="2" height="5" fill="#b57a45"/>
-          <rect x="1" y="3" width="1" height="4" fill="#a86a38"/>
-          <!-- 右耳（主块 x17-18 贴脸 x17，内层 x19 —— 与左耳关于 x10 严格镜像） -->
-          <rect x="17" y="2" width="2" height="5" fill="#b57a45"/>
-          <rect x="19" y="3" width="1" height="4" fill="#a86a38"/>
-          <!-- 头（脸保持原矩形，仅头顶加圆弧：y1 窄顶 + y2 两角收 1px） -->
-          <rect x="6" y="1" width="9" height="1" fill="#f0c987"/>
-          <rect x="5" y="2" width="11" height="1" fill="#f0c987"/>
-          <rect x="4" y="3" width="13" height="1" fill="#f0c987"/>
-          <rect x="3" y="4" width="15" height="7" fill="#f0c987"/>
-          <!-- 眉点 -->
-          <rect x="6" y="5" width="1" height="1" fill="#c99a55"/>
-          <rect x="14" y="5" width="1" height="1" fill="#c99a55"/>
-          <!-- 眼睛 -->
-          <rect x="6" y="6" width="2" height="2" fill="#3a2c22"/>
-          <rect x="13" y="6" width="2" height="2" fill="#3a2c22"/>
-          <rect x="6" y="6" width="1" height="1" fill="#fff"/>
-          <rect x="13" y="6" width="1" height="1" fill="#fff"/>
-          <!-- 口鼻（浅色，圆润） -->
-          <rect x="8" y="9" width="5" height="2" fill="#fbe9c4"/>
-          <rect x="10" y="9" width="1" height="1" fill="#3a2c22"/>
-          <!-- 嘴 + 舌头 -->
-          <rect x="9" y="10" width="1" height="1" fill="#3a2c22"/>
-          <rect x="12" y="10" width="1" height="1" fill="#3a2c22"/>
-          <rect x="10" y="10" width="2" height="1" fill="#ef9aa5"/>
-          <!-- 腮红（随两颊外移） -->
-          <rect x="4" y="8" width="1" height="1" fill="#f2b8a0"/>
-          <rect x="16" y="8" width="1" height="1" fill="#f2b8a0"/>
-          <!-- 身体 -->
-          <rect x="5" y="11" width="11" height="6" fill="#f0c987"/>
-          <rect x="6" y="17" width="9" height="1" fill="#e8bd72"/>
-          <!-- 胸前浅毛 -->
-          <rect x="9" y="12" width="3" height="4" fill="#fbe9c4"/>
-          <!-- 前爪 -->
-          <rect x="6" y="16" width="2" height="1" fill="#fbe9c4"/>
-          <rect x="13" y="16" width="2" height="1" fill="#fbe9c4"/>
-          <!-- 尾巴 A（上翘） -->
-          <rect x="16" y="12" width="1" height="2" fill="#f0c987"/>
-          <rect x="17" y="11" width="1" height="1" fill="#c99a55"/>
-          <rect x="17" y="10" width="1" height="1" fill="#f0c987"/>
-        </g>
-      </svg>
-      <!-- 帧 B：兴奋（竖耳，吐舌更长，尾巴摆，圆头） -->
-      <svg class="frame-b" width="46" height="42" viewBox="0 0 23 21" shape-rendering="crispEdges" aria-hidden="true">
-        <g>
-          <!-- 竖耳（关于头中心 x10 严格镜像：左主 x3-4 内层 x4；右主 x16-17 内层 x16） -->
-          <rect x="3" y="0" width="2" height="3" fill="#b57a45"/>
-          <rect x="4" y="1" width="1" height="2" fill="#a86a38"/>
-          <rect x="16" y="0" width="2" height="3" fill="#b57a45"/>
-          <rect x="16" y="1" width="1" height="2" fill="#a86a38"/>
-          <!-- 头（脸同帧 A：矩形脸 + 圆顶） -->
-          <rect x="6" y="1" width="9" height="1" fill="#f0c987"/>
-          <rect x="5" y="2" width="11" height="1" fill="#f0c987"/>
-          <rect x="4" y="3" width="13" height="1" fill="#f0c987"/>
-          <rect x="3" y="4" width="15" height="7" fill="#f0c987"/>
-          <rect x="6" y="5" width="1" height="1" fill="#c99a55"/>
-          <rect x="14" y="5" width="1" height="1" fill="#c99a55"/>
-          <!-- 眯眼（开心） -->
-          <rect x="6" y="7" width="2" height="1" fill="#3a2c22"/>
-          <rect x="13" y="7" width="2" height="1" fill="#3a2c22"/>
-          <rect x="8" y="9" width="5" height="2" fill="#fbe9c4"/>
-          <rect x="10" y="9" width="1" height="1" fill="#3a2c22"/>
-          <rect x="9" y="10" width="1" height="1" fill="#3a2c22"/>
-          <rect x="12" y="10" width="1" height="1" fill="#3a2c22"/>
-          <!-- 长舌头 -->
-          <rect x="10" y="11" width="2" height="2" fill="#ef9aa5"/>
-          <rect x="4" y="8" width="1" height="1" fill="#f2b8a0"/>
-          <rect x="16" y="8" width="1" height="1" fill="#f2b8a0"/>
-          <!-- 身体 -->
-          <rect x="5" y="11" width="11" height="6" fill="#f0c987"/>
-          <rect x="6" y="17" width="9" height="1" fill="#e8bd72"/>
-          <rect x="9" y="12" width="3" height="4" fill="#fbe9c4"/>
-          <rect x="6" y="16" width="2" height="1" fill="#fbe9c4"/>
-          <rect x="13" y="16" width="2" height="1" fill="#fbe9c4"/>
-          <!-- 尾巴 B（平伸） -->
-          <rect x="16" y="13" width="3" height="1" fill="#c99a55"/>
-        </g>
-      </svg>
+      <span class="pet-figure" aria-hidden="true">
+        <canvas class="sprite" id="mascot" width="276" height="252"></canvas>
+      </span>
     </button>
   </div>
   <script>
@@ -147,36 +75,276 @@
     // 重复声明会导致整块脚本解析失败（SyntaxError），所有交互失效。直接使用 window.desktop。
     const bridge = window.desktop;
 
-    // 两帧动画：常态 ↔ 兴奋（拖动时立即兴奋）
-    let excited = false;
-    let timer = null;
-    const setExcited = (v) => {
-      if (excited === v) return;
-      excited = v;
-      dog.classList.toggle('excited', v);
+    /* ============ 桌宠形态机（源自定稿原型 wangda-pet-preview.html） ============
+     * 两帧雪碧图：左闭眼待机 / 右睁眼抬头。createMascotPainter 按同一条轮廓
+     * 形态混合（耳朵始终单源、只有脸内部融合），按 (eyes, lift, tilt, wag) 画帧：
+     * - 待机：趴着轻轻呼吸（CSS breathe）
+     * - 悬停：睁眼 → 轻微抬头（眼睛 130ms、抬头 42-315ms 两段缓动）
+     * - 持续悬停 3.2-5.2s：随机眯眼一次（460ms，闭 140ms 再缓缓睁开）
+     * - 单击：立即 toggleDashboard + 歪头摇尾（尾巴先行 35ms 起摆，头 85ms 后
+     *   跟进；摆尾周期 205ms；1.14s 结束）
+     */
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let hover = false;
+    let reacting = false;
+    let reactionStarted = 0;
+    let reactionTimer;
+    let blinkStarted = -Infinity;
+    let blinkTimer;
+    let frameRequest = 0;
+    let paintMascot;
+    let gaze = {
+      awake: false, started: -Infinity,
+      eyes: 0, lift: 0, fromEyes: 0, fromLift: 0
     };
-    // 闲时偶尔开心一下（8~14 秒随机）
-    const scheduleIdle = () => {
-      timer = setTimeout(() => {
-        setExcited(true);
-        setTimeout(() => { if (!dragging) setExcited(false); }, 1400);
-        scheduleIdle();
-      }, 8000 + Math.random() * 6000);
-    };
-    scheduleIdle();
 
+    function smooth(start, end, value) {
+      const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function queueBlink() {
+      clearTimeout(blinkTimer);
+      if (!gaze.awake || motionPreference.matches) return;
+      blinkTimer = setTimeout(() => {
+        if (!reacting) {
+          blinkStarted = performance.now();
+          requestFrame();
+        }
+        queueBlink();
+      }, 3200 + Math.random() * 2000);
+    }
+
+    function updateMood() {
+      // 激活 = 点击反应 / 拖动中 / 悬停（含指针穿透激活后的 mouseenter）
+      const alert = reacting || dragging || hover;
+      if (alert !== gaze.awake) {
+        gaze = { ...gaze, awake: alert, started: performance.now(), fromEyes: gaze.eyes, fromLift: gaze.lift };
+        blinkStarted = -Infinity;
+        queueBlink();
+      }
+      requestFrame();
+    }
+
+    function requestFrame() {
+      if (!frameRequest && paintMascot) frameRequest = requestAnimationFrame(drawFrame);
+    }
+
+    function drawFrame(now) {
+      frameRequest = 0;
+      const reduced = motionPreference.matches;
+      const elapsed = now - gaze.started;
+      const target = Number(gaze.awake);
+      const eyeProgress = gaze.awake ? smooth(0, 130, elapsed) : smooth(105, 280, elapsed);
+      const liftProgress = gaze.awake ? smooth(42, 315, elapsed) : smooth(0, 290, elapsed);
+
+      gaze.eyes = reduced ? target : gaze.fromEyes + (target - gaze.fromEyes) * eyeProgress;
+      gaze.lift = reduced ? target : gaze.fromLift + (target - gaze.fromLift) * liftProgress;
+
+      const blinkTime = now - blinkStarted;
+      const blinkActive = !reduced && blinkTime >= 0 && blinkTime < 460;
+      const blink = blinkActive ? smooth(0, 140, blinkTime) * (1 - smooth(235, 460, blinkTime)) : 0;
+      const reaction = now - reactionStarted;
+      // Let the tail lead the gesture and the head settle a little later.
+      const tailEnvelope = smooth(35, 155, reaction) * (1 - smooth(690, 1050, reaction));
+      const headEnvelope = smooth(85, 360, reaction) * (1 - smooth(610, 1120, reaction));
+      const wiggle = reacting && !reduced ? Math.sin((reaction - 35) * Math.PI / 205) * tailEnvelope : 0;
+      const tilt = reacting && !reduced ? .078 * headEnvelope : 0;
+      paintMascot(gaze.eyes * (1 - .96 * blink), gaze.lift, tilt, wiggle);
+
+      if (!reduced && (elapsed < 315 || reacting || blinkActive)) requestFrame();
+    }
+
+    /** 单击：立即切换工作台 + 歪头摇尾（同一次点击启动两件事） */
+    function activatePet() {
+      bridge?.toggleDashboard();
+      clearTimeout(reactionTimer);
+      reacting = true;
+      reactionStarted = performance.now();
+      updateMood();
+      reactionTimer = setTimeout(() => {
+        reacting = false;
+        updateMood();
+      }, 1140);
+    }
+    // 自检钩子：ELECTRON_SHOT_DIR 模式下主进程调用（合成点击验证反应动画）
+    window.__petClick = activatePet;
+
+    /* ============ 雪碧图处理（原型同源代码） ============ */
+    function opaqueBounds(context, start, end, height) {
+      const width = end - start;
+      const pixels = context.getImageData(start, 0, width, height).data;
+      let left = width, top = height, right = -1, bottom = -1;
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          if (pixels[(y * width + x) * 4 + 3] < 48) continue;
+          left = Math.min(left, x);
+          top = Math.min(top, y);
+          right = Math.max(right, x);
+          bottom = Math.max(bottom, y);
+        }
+      }
+      if (right < left) throw new Error('Empty mascot frame');
+      return { x: start + left, y: top, width: right - left + 1, height: bottom - top + 1 };
+    }
+
+    function rasterizePoses(image, width, height) {
+      const source = document.createElement('canvas');
+      source.width = image.naturalWidth;
+      source.height = image.naturalHeight;
+      const context = source.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      const split = Math.floor(source.width / 2);
+      const frames = [
+        opaqueBounds(context, 0, split, source.height),
+        opaqueBounds(context, split, source.width, source.height)
+      ];
+      const scale = Math.min(
+        width * .94 / Math.max(...frames.map(frame => frame.width)),
+        height * .93 / Math.max(...frames.map(frame => frame.height))
+      );
+      const raster = document.createElement('canvas');
+      raster.width = width;
+      raster.height = height;
+      const target = raster.getContext('2d', { willReadFrequently: true });
+      target.imageSmoothingQuality = 'high';
+      return frames.map(frame => {
+        const drawWidth = frame.width * scale;
+        const drawHeight = frame.height * scale;
+        target.clearRect(0, 0, width, height);
+        target.drawImage(image, frame.x, frame.y, frame.width, frame.height,
+          (width - drawWidth) / 2, height * .96 - drawHeight, drawWidth, drawHeight);
+        return target.getImageData(0, 0, width, height);
+      });
+    }
+
+    function premultiply(data) {
+      return data.map((value, index) => index % 4 === 3 ? value : value * data[index | 3] / 255);
+    }
+
+    function createMascotPainter(canvas, poses) {
+      const { width, height } = canvas;
+      const context = canvas.getContext('2d');
+      const output = context.createImageData(width, height);
+      const rest = premultiply(poses[0].data);
+      const alert = premultiply(poses[1].data);
+      const a = new Float32Array(4);
+      const b = new Float32Array(4);
+      const areas = [];
+      // Bend the head and tail locally. The paws and torso stay planted.
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const column = x / width;
+          const row = y / height;
+          const head = (1 - smooth(.53, .65, column)) * (1 - smooth(.62, .79, row));
+          const tail = smooth(.60, .75, column) * (1 - smooth(.40, .64, row));
+          if (head < .001 && tail < .001) continue;
+
+          const face = (1 - smooth(.42, .55, column))
+            * smooth(.29, .44, row) * (1 - smooth(.58, .69, row));
+          // Keep the ears from one source. Only the face blends into the alert drawing.
+          const expression = smooth(.405, .475, row) * (1 - smooth(.45, .58, column));
+          areas.push({ x, y, offset: (y * width + x) * 4, head, tail, face, expression });
+        }
+      }
+
+      function sample(data, x, y, channels) {
+        if (x < 0 || y < 0 || x >= width - 1 || y >= height - 1) {
+          channels.fill(0);
+          return;
+        }
+        const x0 = Math.floor(x);
+        const y0 = Math.floor(y);
+        const u = x - x0;
+        const v = y - y0;
+        const start = (y0 * width + x0) * 4;
+        const nextRow = start + width * 4;
+        for (let channel = 0; channel < 4; channel += 1) {
+          const i = start + channel;
+          const j = nextRow + channel;
+          channels[channel] = (data[i] * (1 - u) + data[i + 4] * u) * (1 - v)
+            + (data[j] * (1 - u) + data[j + 4] * u) * v;
+        }
+      }
+
+      return (eyes, lift, tilt, wag) => {
+        if (eyes === 0 && lift === 0 && tilt === 0 && wag === 0) {
+          context.putImageData(poses[0], 0, 0);
+          return;
+        }
+        output.data.set(poses[0].data);
+        for (const { x, y, offset, head, tail, face, expression } of areas) {
+          const turnX = head * tilt * (y - height * .61);
+          const turnY = -head * tilt * (x - width * .32);
+          const tailX = tail * wag * 9.6;
+          const tailY = tail * wag * -4;
+          const riseX = head * (3 + face * 2);
+          const riseY = head * (-8 - face * 5);
+          const baseX = x - turnX - tailX;
+          const baseY = y - turnY - tailY;
+          const restX = baseX - lift * riseX;
+          const restY = baseY - lift * riseY;
+          let eyeWeight = 0;
+          if (y >= height * .37 && restX > width * .076 && restX < width * .397
+              && restY > height * .38 && restY < height * .563) {
+            const column = restX / width;
+            const row = restY / height;
+            const leftEye = ((column - .14) / .059) ** 2 + ((row - .45) / .063) ** 2;
+            const rightEye = ((column - .32) / .075) ** 2 + ((row - .49) / .068) ** 2;
+            eyeWeight = (1 - smooth(.58, 1, Math.min(leftEye, rightEye))) * smooth(.37, .39, y / height);
+          }
+          const blend = head * (expression * lift * (1 - eyeWeight) + eyeWeight * eyes);
+          sample(rest, restX, restY, a);
+          const alpha = a[3];
+          // One moving silhouette supplies all opacity. The other pose only colors the interior.
+          output.data[offset + 3] = alpha;
+          if (alpha < 1) continue;
+          let faceMix = 0;
+          if (blend > 0) {
+            sample(alert, baseX + (1 - lift) * riseX, baseY + (1 - lift) * riseY, b);
+            faceMix = blend * smooth(155, 246, Math.min(alpha, b[3]));
+          }
+          const restWeight = 255 * (1 - faceMix) / alpha;
+          const alertWeight = faceMix > 0 ? 255 * faceMix / b[3] : 0;
+          for (let channel = 0; channel < 3; channel += 1) {
+            output.data[offset + channel] = a[channel] * restWeight + b[channel] * alertWeight;
+          }
+        }
+        context.putImageData(output, 0, 0);
+      };
+    }
+
+    const sprite = new Image();
+    sprite.addEventListener('load', () => {
+      try {
+        const canvas = document.getElementById('mascot');
+        paintMascot = createMascotPainter(canvas, rasterizePoses(sprite, canvas.width, canvas.height));
+        paintMascot(0, 0, 0, 0);
+        requestFrame();
+      } catch (error) {
+        console.error('[pet] 桌宠素材处理失败:', error);
+      }
+    });
+    sprite.addEventListener('error', () => console.error('[pet] mascot-sprites.png 加载失败'));
+    sprite.src = 'mascot-sprites.png';
+
+    /* ============ 现有交互（穿透激活 / 拖动 / 右键）============ */
     // 悬停激活：进入小狗范围 → 激活可交互；离开 → 点击穿透到下层窗口
-    // （解决置顶小狗挡住其他应用关闭/最小化按钮的问题）
-    dog.addEventListener('mouseenter', () => bridge?.setHover(true));
-    dog.addEventListener('mouseleave', () => {
+    dog.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      hover = true;
+      bridge?.setHover(true);
+      updateMood();
+    });
+    dog.addEventListener('pointerleave', () => {
+      hover = false;
       if (!dragging) bridge?.setHover(false);
+      updateMood();
     });
 
-    // 拖动：按下位移>3px 即进入拖动态；原地点击 = 开关面板。
-    // 关键设计：
+    // 拖动：按下位移>3px 即进入拖动态；原地点击 = 开关面板（+ 歪头摇尾）。
     // 1. Pointer Capture——指针移出小窗口后事件仍持续送达
-    // 2. 位移判定用 screenX/Y（窗口移动不影响 screen 坐标系；
-    //    clientX/Y 以窗口为原点，窗口一动坐标就漂，不能用于累计位移）
+    // 2. 位移判定用 screenX/Y（窗口移动不影响 screen 坐标系）
     let pressed = false;
     let dragging = false;
     let startX = 0;
@@ -197,7 +365,7 @@
       const dy = e.screenY - startY;
       if (!dragging && Math.hypot(dx, dy) > 3) {
         dragging = true;
-        setExcited(true);
+        updateMood(); // 拖动中睁眼抬头
         bridge?.dragStart();
       }
       if (dragging) bridge?.dragMove(dx, dy);
@@ -208,14 +376,11 @@
       pressed = false;
       try { dog.releasePointerCapture(e.pointerId); } catch (_) { /* 已释放 */ }
       if (!dragging) {
-        // 点击瞬间也开心一下
-        setExcited(true);
-        setTimeout(() => { if (!dragging) setExcited(false); }, 1200);
-        bridge?.toggleDashboard();
+        activatePet(); // 点击：切面板 + 歪头摇尾
       } else {
-        setExcited(false);
+        dragging = false;
+        updateMood();
       }
-      dragging = false;
     });
 
     window.addEventListener('contextmenu', (e) => {
