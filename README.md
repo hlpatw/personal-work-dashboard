@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Electron](https://img.shields.io/badge/Electron-39-47848F?logo=electron&logoColor=white)](https://www.electronjs.org)
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
-[![Release](https://img.shields.io/badge/下载-v1.7.0-rose?logo=github)](../../releases)
+[![Release](https://img.shields.io/badge/下载-v1.7.1-rose?logo=github)](../../releases)
 
 > 🐕 一只趴在桌面角落的柴犬桌宠：待机时轻轻呼吸，悬停时睁眼抬头、偶尔眨眼；点它一下打开工作台并歪头摇尾，按住可拖到任意位置，平时点击穿透绝不挡你操作。
 >
